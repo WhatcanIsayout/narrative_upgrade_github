@@ -53,6 +53,7 @@ def find_bge_embeddings(base_repo: Path) -> Path:
     candidates = [
         CACHE_DIR / "news_bge512.npy",
         base_repo / "data" / "cache" / "news_embeddings.npy",
+        PROJ_DIR.parent / "dm_narrative_upgrade" / "cache" / "news_bge512.npy",
     ]
     for p in candidates:
         if p.exists() and p.stat().st_size > 1_000_000:

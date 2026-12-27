@@ -265,6 +265,7 @@ def run_unified_backtest_suite(ev, open_p, close_p, nlres_scores):
             "ann_cost": float(np.mean(costs) * ann),
             "dates": dates_out,
             "ls_n_series": ls_n,
+            "le_g_series": le_g,
             "le_n_series": le_n,
             "nav": nav,
         }
@@ -320,11 +321,13 @@ def run_unified_backtest_suite(ev, open_p, close_p, nlres_scores):
                     if ym.sum() < 5:
                         continue
                     r_yr = res["ls_n_series"][ym]
+                    le_g_yr = res["le_g_series"][ym]
                     le_yr = res["le_n_series"][ym]
                     yearly_rows.append({
                         "model": mname, "setting": cname, "year": yr,
                         "ls_net_ann": round(float(r_yr.mean() * ann), 4),
                         "net_sharpe": round(float(r_yr.mean() / (r_yr.std(ddof=1) + 1e-12) * np.sqrt(ann)), 2),
+                        "le_gross_ann": round(float(le_g_yr.mean() * ann), 4),
                         "le_net_ann": round(float(le_yr.mean() * ann), 4),
                         "win_rate": round(float((r_yr > 0).mean()), 3),
                     })
@@ -449,7 +452,8 @@ def run_mechanism_and_regime_analysis(ev):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--skip-train", action="store_true", help="Reuse cached OOS .npz scores without retraining Protocol 1B")
+    parser.add_argument("--skip-train", action="store_true", help="Reuse cached OOS .npz scores without retraining Protocol 1B (default when cache exists)")
+    parser.add_argument("--retrain", action="store_true", help="Force retraining Protocol 1B from scratch")
     args = parser.parse_args()
 
     ev = pd.read_parquet(CACHE_DIR / "news_events_with_context.parquet")
@@ -462,8 +466,8 @@ def main():
     close_p.columns = [str(c).zfill(6) for c in close_p.columns]
     close_p = close_p.where(close_p > 0)
 
-    if args.skip_train and (CACHE_DIR / "idea2_bge_p1b_nlres_scores.npz").exists():
-        print("Reusing cached Protocol 1B OOS scores (--skip-train)...")
+    if (not args.retrain) and (CACHE_DIR / "idea2_bge_p1b_nlres_scores.npz").exists():
+        print("Loaded cached Protocol 1B OOS scores (pass --retrain to retrain from scratch)...")
         nlres_scores = dict(np.load(CACHE_DIR / "idea2_bge_p1b_nlres_scores.npz"))
     else:
         emb = np.asarray(np.load(cfg.find_bge_embeddings(BASE_REPO)), dtype=np.float32)

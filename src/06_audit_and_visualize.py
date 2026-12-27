@@ -28,6 +28,10 @@ BASE_REPO = cfg.find_base_repo()
 
 
 def configure_cjk_font():
+    import logging
+    import warnings
+    warnings.filterwarnings("ignore", category=UserWarning)
+    logging.getLogger("matplotlib.font_manager").setLevel(logging.ERROR)
     candidates = [
         "PingFang SC", "Hiragino Sans GB", "Heiti TC", "STHeiti",
         "Songti SC", "Arial Unicode MS", "SimHei", "Microsoft YaHei",
